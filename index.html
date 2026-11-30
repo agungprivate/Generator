@@ -846,15 +846,15 @@
             return result;
         }
 
-       // 2. FORMAT WRINKLE (Tanggal patuh teks input, tidak mundur di jam subuh)
+     // 2. FORMAT WRINKLE (Tanggal patuh teks input, aman jika TIME atau field lain kosong)
         function formatExcel(fullText) {
             if (!fullText) return '';
 
-            // Helper lokal khusus Wrinkle agar field kosong tidak menyerobot baris berikutnya
+            // Helper lokal khusus Wrinkle: hanya baca teks di baris yang sama sampai batas newline
             function extractWrinkleField(keyword, blockText) {
                 if (!blockText || !keyword) return '';
                 const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                const regex = new RegExp('(?:^|\\n)[\\s*_\\[\\]()#–-]*' + escaped + '[\\s*_\\[\\]()#–-]*[:=–-]\\s*(.*)', 'i');
+                const regex = new RegExp('(?:^|\\n)[\\s*_\\[\\]()#–-]*' + escaped + '[\\s*_\\[\\]()#–-]*[:=–-][ \\t]*([^\\r\\n]*)', 'i');
                 const match = blockText.match(regex);
                 if (!match) return '';
 
@@ -925,12 +925,13 @@
                 }
                 let pic = formatPicNames(picRaw);
 
-                let splitRegex = /[,\/; &]+|\b(?:dan|and)\b/i;
+                // Hapus spasi dari pemisah agar tidak memotong nilai secara liar
+                let splitRegex = /[,\/;&]+|\b(?:dan|and)\b/i;
                 
                 let times = timeRaw
                     ? timeRaw.split(splitRegex)
                              .map(t => t.trim().replace(/(\d{1,2})\.(\d{2})/, '$1:$2'))
-                             .filter(t => t.length > 0 && t !== '-')
+                             .filter(t => /^\d{1,2}:\d{2}$/.test(t))
                     : [];
                 let counts = countRaw
                     ? countRaw.split(splitRegex)
